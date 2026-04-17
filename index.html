@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mood Color Picker</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, Helvetica, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+
+    .app {
+      width: min(700px, 100%);
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(10px);
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.18);
+      transition: background 0.35s ease;
+    }
+
+    .eyebrow {
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      font-size: 0.75rem;
+      opacity: 0.7;
+      margin-bottom: 8px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(2rem, 4vw, 3rem);
+    }
+
+    .subtext {
+      margin: 0 0 28px;
+      line-height: 1.5;
+      opacity: 0.85;
+    }
+
+    .mood-block,
+    .details,
+    .saved-palette {
+      margin-top: 24px;
+    }
+
+    .mood-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+
+    .mood-value {
+      font-size: 1rem;
+      opacity: 0.8;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: currentColor;
+      cursor: pointer;
+    }
+
+    .color-preview {
+      margin-top: 22px;
+      border-radius: 20px;
+      min-height: 160px;
+      border: 2px solid rgba(255, 255, 255, 0.5);
+      display: flex;
+      align-items: end;
+      padding: 18px;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.04);
+      transition: background-color 0.35s ease;
+    }
+
+    .preview-text {
+      background: rgba(255, 255, 255, 0.72);
+      padding: 12px 14px;
+      border-radius: 14px;
+      max-width: 100%;
+    }
+
+    .preview-text strong {
+      display: block;
+      font-size: 1.1rem;
+      margin-bottom: 4px;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .detail-card {
+      background: rgba(255, 255, 255, 0.55);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .detail-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      opacity: 0.7;
+      margin-bottom: 8px;
+    }
+
+    .detail-value {
+      font-size: 1.1rem;
+      font-weight: 700;
+      word-break: break-word;
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 12px 16px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.8);
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      opacity: 0.95;
+    }
+
+    .saved-palette h2 {
+      margin: 0 0 14px;
+      font-size: 1.1rem;
+    }
+
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 12px;
+    }
+
+    .swatch {
+      border-radius: 16px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.58);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+    }
+
+    .swatch-color {
+      height: 70px;
+    }
+
+    .swatch-info {
+      padding: 10px;
+      font-size: 0.85rem;
+    }
+
+    .swatch-info strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(20, 20, 20, 0.9);
+      color: white;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 640px) {
+      .app {
+        padding: 20px;
+      }
+
+      .button-row {
+        flex-direction: column;
+      }
+
+      button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="eyebrow">Interactive mini app</div>
+    <h1>Mood Color Picker</h1>
+    <p class="subtext">
+      Slide between chill and chaotic to discover a color, its name, and a little vibe description.
+    </p>
+
+    <section class="mood-block">
+      <div class="mood-label-row">
+        <label for="moodSlider">Mood level</label>
+        <span class="mood-value" id="moodLabel">Balanced</span>
+      </div>
+      <input type="range" id="moodSlider" min="0" max="100" value="50" />
+
+      <div class="color-preview" id="colorPreview">
+        <div class="preview-text">
+          <strong id="colorName">Dusty Rose</strong>
+          <span id="vibeText">Soft, grounded, and a little artsy.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="details">
+      <div class="detail-grid">
+        <div class="detail-card">
+          <div class="detail-title">Hex</div>
+          <div class="detail-value" id="hexValue">#C98B9F</div>
+        </div>
+        <div class="detail-card">
+          <div class="detail-title">RGB</div>
+          <div class="detail-value" id="rgbValue">rgb(201, 139, 159)</div>
+        </div>
+        <div class="detail-card">
+          <div class="detail-title">Mood Energy</div>
+          <div class="detail-value" id="energyValue">Balanced</div>
+        </div>
+      </div>
+
+      <div class="button-row">
+        <button id="copyHexBtn">Copy HEX</button>
+        <button id="copyRgbBtn">Copy RGB</button>
+        <button id="randomBtn">Random Mood</button>
+        <button id="saveBtn">Save This Color</button>
+      </div>
+    </section>
+
+    <section class="saved-palette">
+      <h2>Saved palette</h2>
+      <div class="swatch-grid" id="swatchGrid"></div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast">Copied!</div>
+
+  <script>
+    const moodSlider = document.getElementById('moodSlider');
+    const moodLabel = document.getElementById('moodLabel');
+    const colorName = document.getElementById('colorName');
+    const vibeText = document.getElementById('vibeText');
+    const hexValue = document.getElementById('hexValue');
+    const rgbValue = document.getElementById('rgbValue');
+    const energyValue = document.getElementById('energyValue');
+    const colorPreview = document.getElementById('colorPreview');
+    const toast = document.getElementById('toast');
+    const swatchGrid = document.getElementById('swatchGrid');
+
+    const savedColors = [];
+
+    const namedColors = [
+      { name: 'Rose Quartz', hex: '#C98B9F', vibe: 'Soft, grounded, and a little artsy.' },
+      { name: 'Sunset Apricot', hex: '#F4A261', vibe: 'Warm, outgoing, and ready to yap.' },
+      { name: 'Golden Hour', hex: '#E9C46A', vibe: 'Optimistic, glowy, and gently dramatic.' },
+      { name: 'Sage Mist', hex: '#A3B18A', vibe: 'Peaceful, steady, and low-stress.' },
+      { name: 'Sea Glass', hex: '#7BC8A4', vibe: 'Fresh, breezy, and quietly playful.' },
+      { name: 'Lagoon Blue', hex: '#4EA8DE', vibe: 'Clear-headed, curious, and capable.' },
+      { name: 'Periwinkle', hex: '#8E9AAF', vibe: 'Dreamy, thoughtful, and slightly nostalgic.' },
+      { name: 'Electric Orchid', hex: '#B565D9', vibe: 'Creative chaos, but in a fun way.' },
+      { name: 'Hot Coral', hex: '#FF6B6B', vibe: 'Bold, dramatic, and impossible to ignore.' },
+      { name: 'Night Plum', hex: '#5A189A', vibe: 'Intense, focused, and a little mysterious.' }
+    ];
+
+    function hexToRgb(hex) {
+      const cleanHex = hex.replace('#', '');
+      const bigint = parseInt(cleanHex, 16);
+      return {
+        r: (bigint >> 16) & 255,
+        g: (bigint >> 8) & 255,
+        b: bigint & 255
+      };
+    }
+
+    function rgbToHex(r, g, b) {
+      return '#' + [r, g, b]
+        .map(value => value.toString(16).padStart(2, '0'))
+        .join('')
+        .toUpperCase();
+    }
+
+    function interpolateColor(start, end, factor) {
+      return {
+        r: Math.round(start.r + (end.r - start.r) * factor),
+        g: Math.round(start.g + (end.g - start.g) * factor),
+        b: Math.round(start.b + (end.b - start.b) * factor)
+      };
+    }
+
+    function distance(c1, c2) {
+      return Math.sqrt(
+        (c1.r - c2.r) ** 2 +
+        (c1.g - c2.g) ** 2 +
+        (c1.b - c2.b) ** 2
+      );
+    }
+
+    function getClosestColorName(rgb) {
+      let closest = namedColors[0];
+      let bestDistance = Infinity;
+
+      for (const entry of namedColors) {
+        const entryRgb = hexToRgb(entry.hex);
+        const currentDistance = distance(rgb, entryRgb);
+        if (currentDistance < bestDistance) {
+          bestDistance = currentDistance;
+          closest = entry;
+        }
+      }
+
+      return closest;
+    }
+
+    function getMoodDescriptor(value) {
+      if (value <= 15) return 'Very Chill';
+      if (value <= 35) return 'Calm';
+      if (value <= 65) return 'Balanced';
+      if (value <= 85) return 'Energetic';
+      return 'Chaotic';
+    }
+
+    function getGradientAnchors(value) {
+      const anchors = [
+        '#A3B18A',
+        '#7BC8A4',
+        '#4EA8DE',
+        '#B565D9',
+        '#FF6B6B',
+        '#F4A261'
+      ].map(hexToRgb);
+
+      const segmentCount = anchors.length - 1;
+      const scaled = (value / 100) * segmentCount;
+      const index = Math.min(Math.floor(scaled), segmentCount - 1);
+      const factor = scaled - index;
+
+      return interpolateColor(anchors[index], anchors[index + 1], factor);
+    }
+
+    function getDarkerColor(rgb) {
+      const factor = 0.35; // how dark to make it
+      return {
+        r: Math.round(rgb.r * factor),
+        g: Math.round(rgb.g * factor),
+        b: Math.round(rgb.b * factor)
+      };
+    }
+
+    function updateUI() {
+      const value = Number(moodSlider.value);
+      const rgb = getGradientAnchors(value);
+      const hex = rgbToHex(rgb.r, rgb.g, rgb.b);
+      const closest = getClosestColorName(rgb);
+      const mood = getMoodDescriptor(value);
+      const darker = getDarkerColor(rgb);
+      const textColor = `rgb(${darker.r}, ${darker.g}, ${darker.b})`;
+
+      document.body.style.backgroundColor = hex;
+      document.body.style.color = textColor;
+      colorPreview.style.backgroundColor = hex;
+
+      moodLabel.textContent = mood;
+      energyValue.textContent = mood;
+      colorName.textContent = closest.name;
+      vibeText.textContent = closest.vibe;
+      hexValue.textContent = hex;
+      rgbValue.textContent = `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`;
+    }
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 1600);
+    }
+
+    async function copyText(text, label) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(`${label} copied`);
+      } catch (error) {
+        showToast('Copy failed');
+      }
+    }
+
+    function renderSavedColors() {
+      swatchGrid.innerHTML = '';
+
+      if (savedColors.length === 0) {
+        swatchGrid.innerHTML = '<div class="detail-card">No colors saved yet. Pick a vibe and save one.</div>';
+        return;
+      }
+
+      savedColors.forEach((entry) => {
+        const swatch = document.createElement('div');
+        swatch.className = 'swatch';
+        swatch.innerHTML = `
+          <div class="swatch-color" style="background:${entry.hex}"></div>
+          <div class="swatch-info">
+            <strong>${entry.name}</strong>
+            <div>${entry.hex}</div>
+            <div>${entry.mood}</div>
+          </div>
+        `;
+        swatchGrid.appendChild(swatch);
+      });
+    }
+
+    moodSlider.addEventListener('input', updateUI);
+
+    document.getElementById('copyHexBtn').addEventListener('click', () => {
+      copyText(hexValue.textContent, 'HEX');
+    });
+
+    document.getElementById('copyRgbBtn').addEventListener('click', () => {
+      copyText(rgbValue.textContent, 'RGB');
+    });
+
+    document.getElementById('randomBtn').addEventListener('click', () => {
+      moodSlider.value = Math.floor(Math.random() * 101);
+      updateUI();
+    });
+
+    document.getElementById('saveBtn').addEventListener('click', () => {
+      const entry = {
+        name: colorName.textContent,
+        hex: hexValue.textContent,
+        mood: energyValue.textContent
+      };
+
+      savedColors.unshift(entry);
+      if (savedColors.length > 6) {
+        savedColors.pop();
+      }
+      renderSavedColors();
+      showToast('Color saved');
+    });
+
+    updateUI();
+    renderSavedColors();
+  </script>
+</body>
+</html>
